@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Finovate</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&family=Vazirmatn:wght@400;500;600&display=swap">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  button { font-family: inherit; cursor: pointer; }
+  select, input { font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo } = React;
+
+// ---------- Firebase ----------
+const firebaseConfig = {
+  apiKey: "AIzaSyBWlpMxPpzV60ydVeE4Z00FBHP36pU6t1c",
+  authDomain: "finovate-1.firebaseapp.com",
+  projectId: "finovate-1",
+  storageBucket: "finovate-1.firebasestorage.app",
+  messagingSenderId: "585622517975",
+  appId: "1:585622517975:web:ccb7ee49408c990e6e5892"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+function randomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let s = "";
+  for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+
+// ---------- design tokens ----------
+const C = {
+  paper: "#F1ECDE", paperLight: "#FAF7EF", ink: "#1B2A3D", inkDark: "#0F1B28",
+  inkFaint: "rgba(27,42,61,0.55)", gold: "#B8873B", goldSoft: "rgba(184,135,59,0.16)",
+  red: "#A8362B", redSoft: "rgba(168,54,43,0.12)", green: "#3F6E4E", greenSoft: "rgba(63,110,78,0.12)",
+  line: "rgba(27,42,61,0.16)",
+};
+const DISPLAY_FONT = "'Fraunces', serif";
+const MONO_FONT = "'IBM Plex Mono', monospace";
+const ICON = {
+  dashboard: "📊", income: "📈", products: "📦", transactions: "🧾", settings: "⚙️",
+  globe: "🌐", plus: "＋", x: "✕", users: "👥", chevron: "›", alert: "⚠️",
+  search: "🔍", trash: "🗑", arrowUp: "↗", arrowDown: "↘", printer: "🖨",
+  rotate: "↺", check: "✓",
+};
+const ROLE_ICON = { ceo: "👑", manager: "💼", employee: "🙍", shopkeeper: "🏬", personal: "👤" };
+const CURRENCIES = [
+  { code: "AFN", symbol: "؋" }, { code: "USD", symbol: "$" }, { code: "EUR", symbol: "€" },
+  { code: "IRR", symbol: "﷼" }, { code: "PKR", symbol: "₨" },
+];
+
+const T = {
+  en: {
+    dir: "ltr", body: "'IBM Plex Sans', sans-serif",
+    appName: "Finovate", tagline: "Your business, in the ledger.",
+    welcomeTitle: "Open your ledger", welcomeSub: "Tell us who's keeping the books.",
+    newWorkspace: "Create new workspace", joinWorkspace: "Join existing workspace",
+    workspaceCode: "Workspace code", workspaceCodeHelp: "Ask your CEO/manager for this 6-character code.",
+    roleLabel: "You are the",
+    roles: { ceo: "CEO", manager: "Manager", employee: "Employee", shopkeeper: "Shopkeeper", personal: "Personal user" },
+    nameLabel: "Your name", companyLabel: "Company / workspace name",
+    currencyLabel: "Currency", startBtn: "Open ledger", joinBtn: "Join",
+    nav: { dashboard: "Dashboard", income: "Income", products: "Products", transactions: "Transactions", settings: "Settings" },
+    balance: "Net balance", totalIncome: "Income", totalExpense: "Expenses",
+    quickActions: "Quick actions", newIncome: "New income", newExpense: "New expense",
+    addProduct: "Add product", addCustomer: "Add customer",
+    recentTransactions: "Recent entries", noTransactions: "No entries yet. Add your first one.",
+    lowStockAlert: "products running low", monthlyOverview: "Six-month overview",
+    expenseByCategory: "Expenses by category", noExpenseData: "No expense entries yet.",
+    newTransaction: "New entry", customersTab: "Customers",
+    transactionType: "Type", incomeType: "Income", expenseType: "Expense",
+    amount: "Amount", category: "Category", customer: "Customer", none: "None",
+    note: "Note (optional)", status: "Status", paid: "Paid", pending: "Pending",
+    save: "Save entry", customerName: "Full name", phone: "Phone",
+    noCustomers: "No customers yet.",
+    productName: "Product name", productCategory: "Category", price: "Price",
+    stock: "Stock quantity", lowStockAt: "Low-stock alert below",
+    noProducts: "No products yet.", inStock: "in stock", lowStock: "Low stock",
+    searchPlaceholder: "Search products…",
+    filterAll: "All", filterIncome: "Income", filterExpense: "Expenses",
+    printStatement: "Print statement", noResults: "No entries match this filter.",
+    profile: "Profile", currency: "Currency", language: "Language", team: "Team & roles",
+    teamNote: "Share the workspace code below with your team so they see the same ledger on their own phone.",
+    yourCode: "Your workspace code", copyCode: "Tap to copy",
+    dataSection: "Data", resetData: "Clear all data",
+    resetConfirm: "This deletes everything in this ledger. This cannot be undone.",
+    cancel: "Cancel", confirm: "Yes, clear it",
+    incomeCategories: ["Sales", "Salary", "Service", "Investment", "Other"],
+    expenseCategories: ["Rent", "Supplies", "Utilities", "Salary", "Marketing", "Other"],
+  },
+  fa: {
+    dir: "rtl", body: "'Vazirmatn', sans-serif",
+    appName: "فینووِیت", tagline: "تجارت شما، در دفتر حساب.",
+    welcomeTitle: "دفتر حساب خود را باز کنید", welcomeSub: "بگویید چه کسی حساب‌ها را نگه می‌دارد.",
+    newWorkspace: "ساخت فضای کاری جدید", joinWorkspace: "پیوستن به فضای کاری موجود",
+    workspaceCode: "کد فضای کاری", workspaceCodeHelp: "این کد ۶ حرفی را از مدیرعامل/مدیرتان بگیرید.",
+    roleLabel: "شما هستید",
+    roles: { ceo: "مدیر عامل", manager: "مدیر", employee: "کارمند", shopkeeper: "دکاندار", personal: "کاربر شخصی" },
+    nameLabel: "نام شما", companyLabel: "نام شرکت / فضای کاری",
+    currencyLabel: "واحد پول", startBtn: "باز کردن دفتر", joinBtn: "پیوستن",
+    nav: { dashboard: "داشبورد", income: "عواید", products: "محصولات", transactions: "تراکنش‌ها", settings: "تنظیمات" },
+    balance: "بیلانس خالص", totalIncome: "عواید", totalExpense: "مصارف",
+    quickActions: "دسترسی سریع", newIncome: "عاید جدید", newExpense: "مصرف جدید",
+    addProduct: "افزودن محصول", addCustomer: "افزودن مشتری",
+    recentTransactions: "آخرین ثبت‌ها", noTransactions: "هنوز ثبتی نیست. اولین را اضافه کنید.",
+    lowStockAlert: "محصول رو به ختم است", monthlyOverview: "نمای شش‌ماهه",
+    expenseByCategory: "مصارف به تفکیک بخش", noExpenseData: "هنوز مصرفی ثبت نشده.",
+    newTransaction: "ثبت جدید", customersTab: "مشتریان",
+    transactionType: "نوعیت", incomeType: "عاید", expenseType: "مصرف",
+    amount: "مبلغ", category: "بخش", customer: "مشتری", none: "هیچ‌کدام",
+    note: "یادداشت (اختیاری)", status: "وضعیت", paid: "پرداخت‌شده", pending: "معلق",
+    save: "ثبت کردن", customerName: "نام کامل", phone: "شماره تماس",
+    noCustomers: "هنوز مشتری ثبت نشده.",
+    productName: "نام محصول", productCategory: "بخش", price: "قیمت",
+    stock: "مقدار موجود", lowStockAt: "هشدار کمبود در",
+    noProducts: "هنوز محصولی نیست.", inStock: "موجود", lowStock: "کمبود موجودی",
+    searchPlaceholder: "جستجوی محصول…",
+    filterAll: "همه", filterIncome: "عواید", filterExpense: "مصارف",
+    printStatement: "چاپ صورت‌حساب", noResults: "هیچ ثبتی مطابق این فیلتر نیست.",
+    profile: "پروفایل", currency: "واحد پول", language: "زبان", team: "تیم و نقش‌ها",
+    teamNote: "کد فضای کاری زیر را با تیم‌تان شریک کنید تا همان دفتر را در گوشی خودشان ببینند.",
+    yourCode: "کد فضای کاری شما", copyCode: "لمس کنید تا کاپی شود",
+    dataSection: "معلومات", resetData: "پاک کردن تمام معلومات",
+    resetConfirm: "این کار همه‌چیز را در این دفتر حذف می‌کند و برگشت‌پذیر نیست.",
+    cancel: "لغو", confirm: "بلی، پاک کن",
+    incomeCategories: ["فروش", "معاش", "خدمات", "سرمایه‌گذاری", "سایر"],
+    expenseCategories: ["کرایه", "لوازم", "خدمات عامه", "معاش", "بازاریابی", "سایر"],
+  },
+};
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const inputStyle = { width: "100%", background: C.paperLight, border: `1px solid ${C.line}`, borderRadius: 10, padding: "10px 12px", fontSize: 15, color: C.ink, outline: "none" };
+
+function Field({ label, children }) {
+  return <label className="block mb-4"><span className="block text-sm mb-1.5" style={{ color: C.inkFaint }}>{label}</span>{children}</label>;
+}
+function Money({ value, currency, sign, color }) {
+  const cur = CURRENCIES.find(c => c.code === currency) || CURRENCIES[0];
+  return <span dir="ltr" style={{ fontFamily: MONO_FONT, color: color || C.ink }}>{sign || ""}{cur.symbol}{Math.abs(value).toLocaleString()}</span>;
+}
+function StampBadge({ label, lang }) {
+  return (
+    <div style={{ border: `1.5px solid ${C.gold}`, color: C.gold, borderRadius: "9999px", padding: "3px 12px", fontSize: 11, transform: "rotate(-3deg)", fontFamily: DISPLAY_FONT, fontWeight: 600, opacity: 0.9, whiteSpace: "nowrap" }}>
+      {label}
+    </div>
+  );
+}
+
+// ---------- onboarding ----------
+function Onboarding({ lang, setLang, onComplete, onJoin, joining }) {
+  const t = T[lang];
+  const [mode, setMode] = useState("new");
+  const [role, setRole] = useState("ceo");
+  const [name, setName] = useState("");
+  const [company, setCompany] = useState("");
+  const [currency, setCurrency] = useState("AFN");
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState("");
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-5 py-10" style={{ background: C.paper, fontFamily: t.body }} dir={t.dir}>
+      <button onClick={() => setLang(lang === "en" ? "fa" : "en")} className="absolute top-5 flex items-center gap-1.5 text-sm" style={{ [t.dir === "rtl" ? "left" : "right"]: 20, color: C.inkFaint }}>
+        {ICON.globe} {lang === "en" ? "فارسی" : "English"}
+      </button>
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-6">
+          <div style={{ fontFamily: DISPLAY_FONT, fontStyle: "italic", fontSize: 34, color: C.ink }}>{t.appName}</div>
+          <div style={{ width: 46, height: 2, background: C.gold, margin: "10px auto" }} />
+          <div className="text-sm" style={{ color: C.inkFaint }}>{t.tagline}</div>
+        </div>
+
+        <div className="flex rounded-xl p-1 mb-4" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+          {["new", "join"].map(m => (
+            <button key={m} onClick={() => setMode(m)} className="flex-1 rounded-lg py-2 text-sm"
+              style={{ background: mode === m ? C.ink : "transparent", color: mode === m ? C.paperLight : C.inkFaint }}>
+              {m === "new" ? t.newWorkspace : t.joinWorkspace}
+            </button>
+          ))}
+        </div>
+
+        <div className="rounded-2xl p-6" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+          {mode === "new" ? (
+            <>
+              <h1 style={{ fontFamily: DISPLAY_FONT, fontSize: 20, color: C.ink }} className="mb-1">{t.welcomeTitle}</h1>
+              <p className="text-sm mb-5" style={{ color: C.inkFaint }}>{t.welcomeSub}</p>
+              <div className="mb-4">
+                <span className="block text-sm mb-2" style={{ color: C.inkFaint }}>{t.roleLabel}</span>
+                <div className="grid grid-cols-1 gap-2">
+                  {Object.keys(ROLE_ICON).map(key => {
+                    const active = role === key;
+                    return (
+                      <button key={key} onClick={() => setRole(key)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm"
+                        style={{ border: `1.5px solid ${active ? C.gold : C.line}`, background: active ? C.goldSoft : "transparent", color: C.ink }}>
+                        <span>{ROLE_ICON[key]}</span>{t.roles[key]}
+                        {active && <span className="ms-auto" style={{ color: C.gold }}>{ICON.check}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <Field label={t.nameLabel}><input style={inputStyle} value={name} onChange={e => setName(e.target.value)} /></Field>
+              <Field label={t.companyLabel}><input style={inputStyle} value={company} onChange={e => setCompany(e.target.value)} /></Field>
+              <Field label={t.currencyLabel}>
+                <select style={inputStyle} value={currency} onChange={e => setCurrency(e.target.value)}>
+                  {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>)}
+                </select>
+              </Field>
+              <button disabled={!name.trim() || joining} onClick={() => onComplete({ role, name: name.trim(), company: company.trim(), currency })}
+                className="w-full rounded-xl py-3 mt-2 text-sm font-medium"
+                style={{ background: name.trim() ? C.ink : C.line, color: name.trim() ? C.paperLight : C.inkFaint, fontFamily: DISPLAY_FONT }}>
+                {joining ? "…" : t.startBtn}
+              </button>
+            </>
+          ) : (
+            <>
+              <h1 style={{ fontFamily: DISPLAY_FONT, fontSize: 20, color: C.ink }} className="mb-1">{t.joinWorkspace}</h1>
+              <p className="text-sm mb-5" style={{ color: C.inkFaint }}>{t.workspaceCodeHelp}</p>
+              <Field label={t.workspaceCode}>
+                <input style={{ ...inputStyle, textAlign: "center", letterSpacing: 4, fontFamily: MONO_FONT, textTransform: "uppercase" }}
+                  value={code} maxLength={6} onChange={e => setCode(e.target.value.toUpperCase())} dir="ltr" />
+              </Field>
+              <Field label={t.roleLabel}>
+                <select style={inputStyle} value={role} onChange={e => setRole(e.target.value)}>
+                  {Object.keys(ROLE_ICON).map(k => <option key={k} value={k}>{t.roles[k]}</option>)}
+                </select>
+              </Field>
+              <Field label={t.nameLabel}><input style={inputStyle} value={name} onChange={e => setName(e.target.value)} /></Field>
+              {err && <div className="text-sm mb-3" style={{ color: C.red }}>{err}</div>}
+              <button disabled={code.length !== 6 || !name.trim() || joining} onClick={() => onJoin(code, { role, name: name.trim() }, setErr)}
+                className="w-full rounded-xl py-3 mt-2 text-sm font-medium"
+                style={{ background: (code.length === 6 && name.trim()) ? C.ink : C.line, color: C.paperLight, fontFamily: DISPLAY_FONT }}>
+                {joining ? "…" : t.joinBtn}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- mini charts (no external chart lib) ----------
+function MiniBarChart({ months }) {
+  const max = Math.max(1, ...months.flatMap(m => [m.income, m.expense]));
+  return (
+    <div className="flex items-end gap-3" style={{ height: 120 }}>
+      {months.map((m, i) => (
+        <div key={i} className="flex-1 flex flex-col items-center justify-end gap-1" style={{ height: "100%" }}>
+          <div className="flex items-end gap-0.5" style={{ height: 90 }}>
+            <div style={{ width: 7, borderRadius: 2, background: C.green, height: `${(m.income / max) * 90}px` }} />
+            <div style={{ width: 7, borderRadius: 2, background: C.red, height: `${(m.expense / max) * 90}px` }} />
+          </div>
+          <div className="text-[10px]" style={{ color: C.inkFaint }}>{m.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+function CategoryBars({ data, currency, colors }) {
+  const max = Math.max(1, ...data.map(d => d.value));
+  return (
+    <div className="space-y-2.5">
+      {data.map((c, i) => (
+        <div key={i}>
+          <div className="flex items-center text-xs mb-1">
+            <span style={{ color: C.ink }}>{c.name}</span>
+            <span className="ms-auto"><Money value={c.value} currency={currency} /></span>
+          </div>
+          <div style={{ height: 6, borderRadius: 4, background: C.line }}>
+            <div style={{ height: 6, borderRadius: 4, width: `${(c.value / max) * 100}%`, background: colors[i % colors.length] }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------- dashboard ----------
+function Dashboard({ t, lang, data, currency, go, openQuick }) {
+  const { transactions, products } = data;
+  const totals = useMemo(() => {
+    let income = 0, expense = 0;
+    transactions.forEach(tx => tx.type === "income" ? income += tx.amount : expense += tx.amount);
+    return { income, expense, balance: income - expense };
+  }, [transactions]);
+
+  const monthly = useMemo(() => {
+    const now = new Date(); const months = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({ key: `${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString(lang === "fa" ? "fa-IR" : "en-US", { month: "short" }), income: 0, expense: 0 });
+    }
+    transactions.forEach(tx => {
+      const d = new Date(tx.date); const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const m = months.find(mm => mm.key === key); if (m) m[tx.type] += tx.amount;
+    });
+    return months;
+  }, [transactions, lang]);
+
+  const byCategory = useMemo(() => {
+    const map = {};
+    transactions.filter(tx => tx.type === "expense").forEach(tx => { map[tx.category] = (map[tx.category] || 0) + tx.amount; });
+    return Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+  }, [transactions]);
+
+  const pieColors = [C.ink, C.gold, C.red, C.green, "#6E8FA8", "#8C6E4E"];
+  const lowStock = products.filter(p => p.stock <= p.lowStockAt);
+  const recent = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+
+  return (
+    <div className="px-4 pt-4 pb-6">
+      <div className="rounded-2xl p-5 mb-4" style={{ background: C.ink }}>
+        <div className="text-xs mb-1" style={{ color: "rgba(241,236,222,0.6)" }}>{t.balance}</div>
+        <div style={{ fontFamily: DISPLAY_FONT, fontSize: 34 }}><Money value={totals.balance} currency={currency} color={C.paperLight} /></div>
+        <div style={{ width: 40, height: 2, background: C.gold, margin: "10px 0 14px" }} />
+        <div className="flex gap-6">
+          <div>
+            <div className="flex items-center gap-1 text-xs" style={{ color: "rgba(241,236,222,0.6)" }}><span style={{ color: "#7FBF9A" }}>{ICON.arrowUp}</span> {t.totalIncome}</div>
+            <Money value={totals.income} currency={currency} color="#7FBF9A" />
+          </div>
+          <div>
+            <div className="flex items-center gap-1 text-xs" style={{ color: "rgba(241,236,222,0.6)" }}><span style={{ color: "#E09088" }}>{ICON.arrowDown}</span> {t.totalExpense}</div>
+            <Money value={totals.expense} currency={currency} color="#E09088" />
+          </div>
+        </div>
+      </div>
+
+      {lowStock.length > 0 && (
+        <button onClick={() => go("products")} className="w-full flex items-center gap-2 rounded-xl px-4 py-3 mb-4 text-sm" style={{ background: C.redSoft, color: C.red }}>
+          <span>{ICON.alert}</span>{lowStock.length} {t.lowStockAlert}<span className="ms-auto">{ICON.chevron}</span>
+        </button>
+      )}
+
+      <div className="text-xs mb-2" style={{ color: C.inkFaint }}>{t.quickActions}</div>
+      <div className="grid grid-cols-4 gap-2 mb-5">
+        {[
+          { label: t.newIncome, icon: ICON.income, action: () => openQuick("income") },
+          { label: t.newExpense, icon: ICON.transactions, action: () => openQuick("expense") },
+          { label: t.addProduct, icon: ICON.products, action: () => go("products", { add: true }) },
+          { label: t.addCustomer, icon: ICON.users, action: () => go("income", { tab: "customers" }) },
+        ].map((a, i) => (
+          <button key={i} onClick={a.action} className="flex flex-col items-center gap-1.5 rounded-xl py-3" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+            <span style={{ fontSize: 17 }}>{a.icon}</span>
+            <span className="text-[10px] text-center leading-tight" style={{ color: C.inkFaint }}>{a.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-2xl p-4 mb-4" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+        <div style={{ fontFamily: DISPLAY_FONT, fontSize: 15 }} className="mb-3">{t.monthlyOverview}</div>
+        <MiniBarChart months={monthly} />
+        <div className="flex gap-4 mt-2 text-[10px]" style={{ color: C.inkFaint }}>
+          <span><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 2, background: C.green }} /> {t.totalIncome}</span>
+          <span><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 2, background: C.red }} /> {t.totalExpense}</span>
+        </div>
+      </div>
+
+      <div className="rounded-2xl p-4 mb-4" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+        <div style={{ fontFamily: DISPLAY_FONT, fontSize: 15 }} className="mb-2">{t.expenseByCategory}</div>
+        {byCategory.length === 0 ? <div className="text-sm py-6 text-center" style={{ color: C.inkFaint }}>{t.noExpenseData}</div>
+          : <CategoryBars data={byCategory} currency={currency} colors={pieColors} />}
+      </div>
+
+      <div className="rounded-2xl p-4" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+        <div style={{ fontFamily: DISPLAY_FONT, fontSize: 15 }} className="mb-2">{t.recentTransactions}</div>
+        {recent.length === 0 ? <div className="text-sm py-6 text-center" style={{ color: C.inkFaint }}>{t.noTransactions}</div>
+          : recent.map((tx, i) => <TxRow key={tx.id} tx={tx} t={t} currency={currency} last={i === recent.length - 1} />)}
+      </div>
+    </div>
+  );
+}
+
+function TxRow({ tx, t, currency, last, onDelete }) {
+  const isIncome = tx.type === "income";
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div className="flex items-center gap-3 py-2.5" style={{ borderBottom: last ? "none" : `1px solid ${C.line}` }}>
+      <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: isIncome ? C.greenSoft : C.redSoft }}>
+        <span style={{ color: isIncome ? C.green : C.red }}>{isIncome ? ICON.arrowUp : ICON.arrowDown}</span>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm truncate" style={{ color: C.ink }}>{tx.category}{tx.note ? ` · ${tx.note}` : ""}</div>
+        <div className="text-xs" style={{ color: C.inkFaint }}>{new Date(tx.date).toLocaleDateString()} · {tx.status === "pending" ? t.pending : t.paid}</div>
+      </div>
+      <Money value={tx.amount} currency={currency} sign={isIncome ? "+" : "−"} color={isIncome ? C.green : C.red} />
+      {onDelete && (confirming ? (
+        <div className="flex gap-1 shrink-0">
+          <button onClick={() => onDelete(tx.id)} className="text-xs px-2 py-1 rounded" style={{ background: C.red, color: "#fff" }}>✓</button>
+          <button onClick={() => setConfirming(false)} className="text-xs px-2 py-1 rounded" style={{ border: `1px solid ${C.line}`, color: C.inkFaint }}>✕</button>
+        </div>
+      ) : <button onClick={() => setConfirming(true)} className="shrink-0" style={{ color: C.inkFaint }}>{ICON.trash}</button>)}
+    </div>
+  );
+}
+
+// ---------- income page ----------
+function IncomePage({ t, lang, data, currency, addTransaction, addCustomer, deleteCustomer, initialTab, quickType }) {
+  const [tab, setTab] = useState(initialTab || "new");
+  const [type, setType] = useState(quickType || "income");
+  const [amount, setAmount] = useState("");
+  const [category, setCategory] = useState((quickType === "expense" ? t.expenseCategories : t.incomeCategories)[0]);
+  const [customerId, setCustomerId] = useState("");
+  const [note, setNote] = useState("");
+  const [status, setStatus] = useState("paid");
+  const [custName, setCustName] = useState("");
+  const [custPhone, setCustPhone] = useState("");
+
+  useEffect(() => { setCategory((type === "income" ? t.incomeCategories : t.expenseCategories)[0]); }, [type, lang]);
+  const cats = type === "income" ? t.incomeCategories : t.expenseCategories;
+
+  function submitTx() {
+    if (!amount || isNaN(Number(amount))) return;
+    addTransaction({ id: uid(), type, amount: Number(amount), category, customerId: customerId || null, note, status, date: new Date().toISOString() });
+    setAmount(""); setNote("");
+  }
+  function submitCustomer() {
+    if (!custName.trim()) return;
+    addCustomer({ id: uid(), name: custName.trim(), phone: custPhone.trim(), createdAt: new Date().toISOString() });
+    setCustName(""); setCustPhone("");
+  }
+  function customerBalance(cid) {
+    return data.transactions.filter(tx => tx.customerId === cid).reduce((s, tx) => s + (tx.type === "income" ? tx.amount : -tx.amount), 0);
+  }
+
+  return (
+    <div className="px-4 pt-4 pb-6">
+      <div className="flex rounded-xl p-1 mb-4" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+        {["new", "customers"].map(tb => (
+          <button key={tb} onClick={() => setTab(tb)} className="flex-1 rounded-lg py-2 text-sm"
+            style={{ background: tab === tb ? C.ink : "transparent", color: tab === tb ? C.paperLight : C.inkFaint }}>
+            {tb === "new" ? t.newTransaction : t.customersTab}
+          </button>
+        ))}
+      </div>
+
+      {tab === "new" ? (
+        <div className="rounded-2xl p-4" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+          <div className="flex rounded-lg overflow-hidden mb-4" style={{ border: `1px solid ${C.line}` }}>
+            {["income", "expense"].map(ty => (
+              <button key={ty} onClick={() => setType(ty)} className="flex-1 py-2 text-sm"
+                style={{ background: type === ty ? (ty === "income" ? C.greenSoft : C.redSoft) : "transparent", color: type === ty ? (ty === "income" ? C.green : C.red) : C.inkFaint }}>
+                {ty === "income" ? t.incomeType : t.expenseType}
+              </button>
+            ))}
+          </div>
+          <Field label={t.amount}><input style={inputStyle} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0" /></Field>
+          <Field label={t.category}>
+            <select style={inputStyle} value={category} onChange={e => setCategory(e.target.value)}>{cats.map(c => <option key={c} value={c}>{c}</option>)}</select>
+          </Field>
+          <Field label={t.customer}>
+            <select style={inputStyle} value={customerId} onChange={e => setCustomerId(e.target.value)}>
+              <option value="">{t.none}</option>{data.customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </Field>
+          <Field label={t.status}>
+            <div className="flex gap-2">
+              {["paid", "pending"].map(s => (
+                <button key={s} onClick={() => setStatus(s)} className="flex-1 rounded-lg py-2 text-sm"
+                  style={{ border: `1.5px solid ${status === s ? C.gold : C.line}`, background: status === s ? C.goldSoft : "transparent", color: C.ink }}>
+                  {s === "paid" ? t.paid : t.pending}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Field label={t.note}><input style={inputStyle} value={note} onChange={e => setNote(e.target.value)} /></Field>
+          <button onClick={submitTx} className="w-full rounded-xl py-3 text-sm" style={{ background: C.ink, color: C.paperLight, fontFamily: DISPLAY_FONT }}>{t.save}</button>
+        </div>
+      ) : (
+        <div>
+          <div className="rounded-2xl p-4 mb-4" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+            <div className="flex gap-2 mb-2"><input style={inputStyle} placeholder={t.customerName} value={custName} onChange={e => setCustName(e.target.value)} /></div>
+            <div className="flex gap-2">
+              <input style={inputStyle} placeholder={t.phone} value={custPhone} onChange={e => setCustPhone(e.target.value)} />
+              <button onClick={submitCustomer} className="px-4 rounded-xl shrink-0" style={{ background: C.ink, color: C.paperLight }}>{ICON.plus}</button>
+            </div>
+          </div>
+          <div className="rounded-2xl p-2" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+            {data.customers.length === 0 ? <div className="text-sm py-6 text-center" style={{ color: C.inkFaint }}>{t.noCustomers}</div>
+              : data.customers.map(c => {
+                const bal = customerBalance(c.id);
+                return (
+                  <div key={c.id} className="flex items-center gap-3 px-2 py-2.5" style={{ borderBottom: `1px solid ${C.line}` }}>
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: C.goldSoft, color: C.gold, fontFamily: DISPLAY_FONT }}>{c.name.charAt(0)}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm" style={{ color: C.ink }}>{c.name}</div>
+                      {c.phone && <div className="text-xs" style={{ color: C.inkFaint }} dir="ltr">{c.phone}</div>}
+                    </div>
+                    <Money value={bal} currency={currency} sign={bal >= 0 ? "+" : "−"} color={bal >= 0 ? C.green : C.red} />
+                    <button onClick={() => deleteCustomer(c.id)} style={{ color: C.inkFaint }}>{ICON.trash}</button>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- products page ----------
+function ProductsPage({ t, data, currency, addProduct, deleteProduct, adjustStock, initialAdd }) {
+  const [showForm, setShowForm] = useState(!!initialAdd);
+  const [name, setName] = useState(""); const [category, setCategory] = useState("");
+  const [price, setPrice] = useState(""); const [stock, setStock] = useState(""); const [lowAt, setLowAt] = useState("5");
+  const [query, setQuery] = useState("");
+
+  function submit() {
+    if (!name.trim() || !price) return;
+    addProduct({ id: uid(), name: name.trim(), category: category.trim() || "—", price: Number(price), stock: Number(stock) || 0, lowStockAt: Number(lowAt) || 5, createdAt: new Date().toISOString() });
+    setName(""); setCategory(""); setPrice(""); setStock(""); setShowForm(false);
+  }
+  const filtered = data.products.filter(p => p.name.toLowerCase().includes(query.toLowerCase()));
+
+  return (
+    <div className="px-4 pt-4 pb-6">
+      <div className="flex items-center gap-2 mb-4">
+        <div className="flex-1 flex items-center gap-2 rounded-xl px-3" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+          <span style={{ color: C.inkFaint }}>{ICON.search}</span>
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.searchPlaceholder} className="flex-1 py-2.5 bg-transparent text-sm outline-none" style={{ color: C.ink }} />
+        </div>
+        <button onClick={() => setShowForm(s => !s)} className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: C.ink, color: C.paperLight }}>
+          {showForm ? ICON.x : ICON.plus}
+        </button>
+      </div>
+
+      {showForm && (
+        <div className="rounded-2xl p-4 mb-4" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+          <Field label={t.productName}><input style={inputStyle} value={name} onChange={e => setName(e.target.value)} /></Field>
+          <Field label={t.productCategory}><input style={inputStyle} value={category} onChange={e => setCategory(e.target.value)} /></Field>
+          <div className="flex gap-2">
+            <div className="flex-1"><Field label={t.price}><input style={inputStyle} inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></Field></div>
+            <div className="flex-1"><Field label={t.stock}><input style={inputStyle} inputMode="numeric" value={stock} onChange={e => setStock(e.target.value)} /></Field></div>
+          </div>
+          <Field label={t.lowStockAt}><input style={inputStyle} inputMode="numeric" value={lowAt} onChange={e => setLowAt(e.target.value)} /></Field>
+          <button onClick={submit} className="w-full rounded-xl py-3 text-sm" style={{ background: C.ink, color: C.paperLight, fontFamily: DISPLAY_FONT }}>{t.save}</button>
+        </div>
+      )}
+
+      {filtered.length === 0 ? <div className="text-sm py-10 text-center" style={{ color: C.inkFaint }}>{t.noProducts}</div> : (
+        <div className="grid grid-cols-2 gap-3">
+          {filtered.map(p => {
+            const low = p.stock <= p.lowStockAt;
+            return (
+              <div key={p.id} className="rounded-2xl p-3 relative" style={{ background: C.paperLight, border: `1px solid ${low ? C.red : C.line}` }}>
+                <button onClick={() => deleteProduct(p.id)} className="absolute top-2 end-2" style={{ color: C.inkFaint }}>{ICON.trash}</button>
+                <div className="text-xs mb-1" style={{ color: C.inkFaint }}>{p.category}</div>
+                <div className="text-sm mb-2 pe-4" style={{ color: C.ink }}>{p.name}</div>
+                <Money value={p.price} currency={currency} />
+                <div className="flex items-center gap-2 mt-2">
+                  <button onClick={() => adjustStock(p.id, -1)} className="w-6 h-6 rounded-full flex items-center justify-center text-sm" style={{ border: `1px solid ${C.line}`, color: C.ink }}>−</button>
+                  <div className="text-xs px-1.5 py-0.5 rounded-full flex-1 text-center" style={{ background: low ? C.redSoft : C.greenSoft, color: low ? C.red : C.green }}>{p.stock} {low ? t.lowStock : t.inStock}</div>
+                  <button onClick={() => adjustStock(p.id, 1)} className="w-6 h-6 rounded-full flex items-center justify-center text-sm" style={{ border: `1px solid ${C.line}`, color: C.ink }}>+</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- transactions page ----------
+function TransactionsPage({ t, data, currency, deleteTransaction }) {
+  const [filter, setFilter] = useState("all");
+  const list = data.transactions.filter(tx => filter === "all" || tx.type === filter).sort((a, b) => new Date(b.date) - new Date(a.date));
+  return (
+    <div className="px-4 pt-4 pb-6">
+      <div className="flex gap-2 mb-4">
+        {["all", "income", "expense"].map(f => (
+          <button key={f} onClick={() => setFilter(f)} className="flex-1 rounded-xl py-2 text-sm"
+            style={{ background: filter === f ? C.ink : C.paperLight, color: filter === f ? C.paperLight : C.inkFaint, border: `1px solid ${C.line}` }}>
+            {f === "all" ? t.filterAll : f === "income" ? t.filterIncome : t.filterExpense}
+          </button>
+        ))}
+      </div>
+      <button onClick={() => window.print()} className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 mb-4 text-sm" style={{ border: `1px solid ${C.line}`, color: C.ink }}>
+        <span>{ICON.printer}</span> {t.printStatement}
+      </button>
+      <div className="rounded-2xl p-4" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+        {list.length === 0 ? <div className="text-sm py-10 text-center" style={{ color: C.inkFaint }}>{t.noResults}</div>
+          : list.map((tx, i) => <TxRow key={tx.id} tx={tx} t={t} currency={currency} last={i === list.length - 1} onDelete={deleteTransaction} />)}
+      </div>
+    </div>
+  );
+}
+
+// ---------- settings page ----------
+function SettingsPage({ t, lang, setLang, profile, workspaceCode, updateProfile, onReset }) {
+  const [confirming, setConfirming] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  function copyCode() {
+    navigator.clipboard?.writeText(workspaceCode).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+  }
+
+  return (
+    <div className="px-4 pt-4 pb-6">
+      <div className="rounded-2xl p-4 mb-4 flex items-center gap-3" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+        <div className="w-11 h-11 rounded-full flex items-center justify-center" style={{ background: C.goldSoft }}><span>{ROLE_ICON[profile.role]}</span></div>
+        <div className="flex-1">
+          <div style={{ fontFamily: DISPLAY_FONT, fontSize: 16, color: C.ink }}>{profile.name}</div>
+          <div className="text-xs" style={{ color: C.inkFaint }}>{profile.company || "—"}</div>
+        </div>
+        <StampBadge label={t.roles[profile.role]} lang={lang} />
+      </div>
+
+      <div className="rounded-2xl p-4 mb-4" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+        <div className="text-xs mb-2" style={{ color: C.inkFaint }}>{t.currency}</div>
+        <select style={inputStyle} value={profile.currency} onChange={e => updateProfile({ currency: e.target.value })}>
+          {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>)}
+        </select>
+      </div>
+
+      <div className="rounded-2xl p-4 mb-4" style={{ background: C.paperLight, border: `1px solid ${C.line}` }}>
+        <div className="text-xs mb-2" style={{ color: C.inkFaint }}>{t.language}</div>
+        <div className="flex gap-2">
+          {[["en", "English"], ["fa", "دری / فارسی"]].map(([code, label]) => (
+            <button key={code} onClick={() => setLang(code)} className="flex-1 rounded-lg py-2 text-sm"
+              style={{ background: lang === code ? C.ink : "transparent", color: lang === code ? C.paperLight : C.ink, border: `1px solid ${C.line}` }}>{label}</button>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-2xl p-4 mb-4" style={{ background: C.goldSoft, border: `1px solid ${C.gold}` }}>
+        <div style={{ fontFamily: DISPLAY_FONT, fontSize: 15 }} className="mb-1.5">{t.team}</div>
+        <p className="text-xs mb-3" style={{ color: C.inkFaint }}>{t.teamNote}</p>
+        <div className="text-xs mb-1" style={{ color: C.inkFaint }}>{t.yourCode}</div>
+        <button onClick={copyCode} className="w-full rounded-xl py-3 text-center" style={{ background: C.paperLight, border: `1.5px dashed ${C.gold}` }}>
+          <span dir="ltr" style={{ fontFamily: MONO_FONT, fontSize: 20, letterSpacing: 4, color: C.ink }}>{workspaceCode}</span>
+          <div className="text-[10px] mt-1" style={{ color: C.inkFaint }}>{copied ? t.check : t.copyCode}</div>
+        </button>
+      </div>
+
+      <div className="rounded-2xl p-4" style={{ background: C.redSoft, border: `1px solid ${C.red}` }}>
+        <div className="text-sm mb-2" style={{ color: C.red, fontFamily: DISPLAY_FONT }}>{t.dataSection}</div>
+        {!confirming ? (
+          <button onClick={() => setConfirming(true)} className="flex items-center gap-2 text-sm" style={{ color: C.red }}><span>{ICON.rotate}</span> {t.resetData}</button>
+        ) : (
+          <div>
+            <p className="text-xs mb-3" style={{ color: C.red }}>{t.resetConfirm}</p>
+            <div className="flex gap-2">
+              <button onClick={() => setConfirming(false)} className="flex-1 rounded-lg py-2 text-sm" style={{ border: `1px solid ${C.red}`, color: C.red }}>{t.cancel}</button>
+              <button onClick={onReset} className="flex-1 rounded-lg py-2 text-sm" style={{ background: C.red, color: "#fff" }}>{t.confirm}</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- root app ----------
+function App() {
+  const [lang, setLang] = useState("fa");
+  const [loading, setLoading] = useState(true);
+  const [joining, setJoining] = useState(false);
+  const [workspaceCode, setWorkspaceCode] = useState(localStorage.getItem("finovate_code") || "");
+  const [data, setData] = useState(null);
+  const [tab, setTab] = useState("dashboard");
+  const [routeParams, setRouteParams] = useState({});
+  const [quickForm, setQuickForm] = useState(null);
+
+  useEffect(() => {
+    if (!workspaceCode) { setLoading(false); return; }
+    db.collection("finovate").doc(workspaceCode).get().then(snap => {
+      if (snap.exists) { const d = snap.data(); setData(d); setLang(d.language || "fa"); }
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  }, []);
+
+  function persist(next) {
+    db.collection("finovate").doc(workspaceCode).set(next).catch(e => console.error("save failed", e));
+  }
+  function mutate(updater) {
+    setData(prev => { const next = updater(prev); persist(next); return next; });
+  }
+
+  function completeOnboarding(profile) {
+    const code = randomCode();
+    const initial = { profile, language: lang, customers: [], products: [], transactions: [] };
+    localStorage.setItem("finovate_code", code);
+    setWorkspaceCode(code);
+    db.collection("finovate").doc(code).set(initial).then(() => setData(initial));
+  }
+
+  function joinWorkspace(code, profilePatch, setErr) {
+    setJoining(true);
+    db.collection("finovate").doc(code).get().then(snap => {
+      setJoining(false);
+      if (!snap.exists) { setErr(lang === "fa" ? "این کد یافت نشد." : "Code not found."); return; }
+      const d = snap.data();
+      localStorage.setItem("finovate_code", code);
+      setWorkspaceCode(code);
+      setData(d); setLang(d.language || lang);
+    }).catch(() => { setJoining(false); setErr(lang === "fa" ? "خطا در اتصال." : "Connection error."); });
+  }
+
+  function go(newTab, params = {}) { setTab(newTab); setRouteParams(params); }
+  useEffect(() => { if (data) mutate(prev => ({ ...prev, language: lang })); }, [lang]);
+
+  if (loading) return <div className="min-h-screen" style={{ background: C.paper }} />;
+  if (!data) return <Onboarding lang={lang} setLang={setLang} onComplete={completeOnboarding} onJoin={joinWorkspace} joining={joining} />;
+
+  const t = T[lang];
+  const currency = data.profile.currency;
+  const navItems = [
+    { key: "dashboard", label: t.nav.dashboard, icon: ICON.dashboard },
+    { key: "income", label: t.nav.income, icon: ICON.income },
+    ...(data.profile.role !== "personal" ? [{ key: "products", label: t.nav.products, icon: ICON.products }] : []),
+    { key: "transactions", label: t.nav.transactions, icon: ICON.transactions },
+    { key: "settings", label: t.nav.settings, icon: ICON.settings },
+  ];
+
+  return (
+    <div dir={t.dir} style={{ fontFamily: t.body, background: C.paper, minHeight: "100vh" }} className="pb-20">
+      <div className="flex items-center gap-3 px-4 py-3.5 sticky top-0 z-10" style={{ background: C.inkDark }}>
+        <div style={{ fontFamily: DISPLAY_FONT, fontStyle: "italic", fontSize: 19, color: C.paperLight }}>{t.appName}</div>
+        <div className="flex-1" />
+        <StampBadge label={t.roles[data.profile.role]} lang={lang} />
+        <button onClick={() => setLang(lang === "en" ? "fa" : "en")} className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "rgba(241,236,222,0.1)" }}>
+          <span style={{ color: C.paperLight }}>{ICON.globe}</span>
+        </button>
+      </div>
+
+      {quickForm && (
+        <div className="fixed inset-0 z-30 flex items-end" style={{ background: "rgba(15,27,40,0.5)" }} onClick={() => setQuickForm(null)}>
+          <div onClick={e => e.stopPropagation()} className="w-full rounded-t-2xl p-4" style={{ background: C.paper, maxHeight: "85vh", overflowY: "auto" }}>
+            <div className="flex items-center mb-2">
+              <div style={{ fontFamily: DISPLAY_FONT, fontSize: 16 }}>{quickForm === "income" ? t.newIncome : t.newExpense}</div>
+              <button className="ms-auto" onClick={() => setQuickForm(null)}>{ICON.x}</button>
+            </div>
+            <IncomePage t={t} lang={lang} data={data} currency={currency} initialTab="new" quickType={quickForm}
+              addTransaction={tx => { mutate(p => ({ ...p, transactions: [...p.transactions, tx] })); setQuickForm(null); }}
+              addCustomer={c => mutate(p => ({ ...p, customers: [...p.customers, c] }))}
+              deleteCustomer={id => mutate(p => ({ ...p, customers: p.customers.filter(c => c.id !== id) }))} />
+          </div>
+        </div>
+      )}
+
+      {tab === "dashboard" && <Dashboard t={t} lang={lang} data={data} currency={currency} go={go} openQuick={setQuickForm} />}
+      {tab === "income" && (
+        <IncomePage t={t} lang={lang} data={data} currency={currency} initialTab={routeParams.tab}
+          addTransaction={tx => mutate(p => ({ ...p, transactions: [...p.transactions, tx] }))}
+          addCustomer={c => mutate(p => ({ ...p, customers: [...p.customers, c] }))}
+          deleteCustomer={id => mutate(p => ({ ...p, customers: p.customers.filter(c => c.id !== id) }))} />
+      )}
+      {tab === "products" && (
+        <ProductsPage t={t} data={data} currency={currency} initialAdd={routeParams.add}
+          addProduct={p => mutate(prev => ({ ...prev, products: [...prev.products, p] }))}
+          deleteProduct={id => mutate(prev => ({ ...prev, products: prev.products.filter(p => p.id !== id) }))}
+          adjustStock={(id, delta) => mutate(prev => ({ ...prev, products: prev.products.map(p => p.id === id ? { ...p, stock: Math.max(0, p.stock + delta) } : p) }))} />
+      )}
+      {tab === "transactions" && (
+        <TransactionsPage t={t} data={data} currency={currency}
+          deleteTransaction={id => mutate(p => ({ ...p, transactions: p.transactions.filter(tx => tx.id !== id) }))} />
+      )}
+      {tab === "settings" && (
+        <SettingsPage t={t} lang={lang} setLang={setLang} profile={data.profile} workspaceCode={workspaceCode}
+          updateProfile={patch => mutate(p => ({ ...p, profile: { ...p.profile, ...patch } }))}
+          onReset={() => { db.collection("finovate").doc(workspaceCode).delete().catch(() => {}); localStorage.removeItem("finovate_code"); setWorkspaceCode(""); setData(null); }} />
+      )}
+
+      <div className="fixed bottom-0 inset-x-0 flex z-20" style={{ background: C.inkDark, borderTop: "1px solid rgba(241,236,222,0.08)" }}>
+        {navItems.map(item => {
+          const active = tab === item.key;
+          return (
+            <button key={item.key} onClick={() => go(item.key)} className="flex-1 flex flex-col items-center gap-1 py-2.5">
+              <span style={{ fontSize: 16 }}>{item.icon}</span>
+              <span className="text-[10px]" style={{ color: active ? C.gold : "rgba(241,236,222,0.5)" }}>{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
